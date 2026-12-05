@@ -1,4 +1,12 @@
 
+/* ==========================================
+   LEONIDA SPOTS
+   Version 3 - Carte et fiches latérales
+========================================== */
+
+
+/* 1. LIEUX DE DÉMONSTRATION DU RÉPERTOIRE */
+
 const demoPlaces = [
   {
     name: "Dominion Hotel",
@@ -26,17 +34,30 @@ const demoPlaces = [
   }
 ];
 
+
+/* 2. ÉLÉMENTS DE LA PAGE */
+
 const placesContainer = document.getElementById("places");
 const searchInput = document.getElementById("search");
 const countLabel = document.getElementById("count");
+
 const filterButtons = document.querySelectorAll(".filter");
 const navLinks = document.querySelectorAll(".nav-link");
 
+const placePanel = document.getElementById("place-panel");
+const panelContent = document.getElementById("panel-content");
+const closePanel = document.getElementById("close-panel");
+
 let selectedCategory = "all";
 
-// RECHERCHE ET RÉPERTOIRE
+
+/* 3. RECHERCHE ET RÉPERTOIRE */
 
 function displayPlaces() {
+  if (!placesContainer || !searchInput || !countLabel) {
+    return;
+  }
+
   const search = searchInput.value.toLowerCase().trim();
 
   const filteredPlaces = demoPlaces.filter(place => {
@@ -44,10 +65,14 @@ function displayPlaces() {
       selectedCategory === "all" ||
       place.category === selectedCategory;
 
-    const matchesSearch =
-      place.name.toLowerCase().includes(search) ||
-      place.district.toLowerCase().includes(search) ||
-      place.description.toLowerCase().includes(search);
+    const searchableText = [
+      place.name,
+      place.district,
+      place.description,
+      place.category
+    ].join(" ").toLowerCase();
+
+    const matchesSearch = searchableText.includes(search);
 
     return matchesCategory && matchesSearch;
   });
@@ -80,11 +105,16 @@ function displayPlaces() {
     category.textContent = "Catégorie : " + place.category;
 
     card.append(title, district, description, category);
+
     placesContainer.appendChild(card);
   });
 }
 
-searchInput.addEventListener("input", displayPlaces);
+
+if (searchInput) {
+  searchInput.addEventListener("input", displayPlaces);
+}
+
 
 filterButtons.forEach(button => {
   button.addEventListener("click", () => {
@@ -95,11 +125,13 @@ filterButtons.forEach(button => {
     });
 
     button.classList.add("active");
+
     displayPlaces();
   });
 });
 
-// NAVIGATION
+
+/* 4. NAVIGATION */
 
 const sections = document.querySelectorAll(
   "#accueil, #carte, #lieux, #favoris"
@@ -124,10 +156,129 @@ function updateNavigation() {
 
 window.addEventListener("scroll", updateNavigation);
 
-// VRAIE CARTE GTA VI
+
+/* 5. FERMETURE DU PANNEAU LATÉRAL */
+
+if (closePanel && placePanel) {
+  closePanel.addEventListener("click", () => {
+    placePanel.classList.remove("open");
+  });
+}
+
+
+/* 6. AFFICHAGE D'UNE FICHE */
+
+function openPlacePanel(place) {
+  if (!placePanel || !panelContent) {
+    return;
+  }
+
+  panelContent.innerHTML = "";
+
+  // Nom du lieu
+
+  const title = document.createElement("h2");
+  title.className = "panel-title";
+  title.textContent = place.name || "Lieu sans nom";
+
+  // Catégorie
+
+  const category = document.createElement("p");
+  category.className = "panel-category";
+  category.textContent =
+    place.type || place.kind || "Lieu référencé";
+
+  // Quartier
+
+  const district = document.createElement("p");
+  district.className = "panel-description";
+  district.textContent =
+    "Quartier : " +
+    (place.area || place.district || "Non renseigné");
+
+  // Description
+
+  const description = document.createElement("p");
+  description.className = "panel-description";
+  description.textContent =
+    place.description ||
+    "Aucune description vérifiée disponible pour le moment.";
+
+  // Accessibilité
+
+  const accessibility = document.createElement("p");
+  accessibility.className = "panel-description";
+  accessibility.textContent =
+    "Accessibilité : à vérifier";
+
+  // Coordonnées du lieu
+
+  const coordinates = document.createElement("p");
+  coordinates.className = "panel-description";
+
+  coordinates.textContent =
+    "Coordonnées : " +
+    Number(place.x).toFixed(2) +
+    " / " +
+    Number(place.y).toFixed(2);
+
+  panelContent.append(
+    title,
+    category,
+    district,
+    description,
+    accessibility,
+    coordinates
+  );
+
+  // Capture d'écran si disponible
+
+  if (
+    typeof place.screenshot === "string" &&
+    place.screenshot.length > 0
+  ) {
+    const image = document.createElement("img");
+
+    const BASE = "https://fbritoferreira.github.io/gta6";
+
+    const screenshotPath = place.screenshot.startsWith("/")
+      ? place.screenshot.slice(1)
+      : place.screenshot;
+
+    image.src = `${BASE}/${screenshotPath}`;
+    image.alt = "Capture du lieu " + (place.name || "");
+    image.className = "panel-image";
+    image.loading = "lazy";
+
+    image.addEventListener("error", () => {
+      image.remove();
+    });
+
+    panelContent.appendChild(image);
+  }
+
+  // Source des données
+
+  const source = document.createElement("p");
+  source.className = "panel-description";
+  source.textContent = "Source : Open GTA 6 Map";
+
+  panelContent.appendChild(source);
+
+  // Ouverture du panneau
+
+  placePanel.classList.add("open");
+}
+
+
+/* 7. INITIALISATION DE LA CARTE GTA VI */
 
 async function initializeMap() {
   const mapElement = document.getElementById("map");
+
+  if (!mapElement) {
+    return;
+  }
 
   if (typeof L === "undefined") {
     mapElement.textContent =
@@ -137,21 +288,16 @@ async function initializeMap() {
 
   const BASE = "https://fbritoferreira.github.io/gta6";
 
+  // Création de la carte
+
   const map = L.map("map", {
     crs: L.CRS.Simple,
     minZoom: 0,
     maxZoom: 7,
     maxBounds: [[-1024, 0], [0, 1024]]
   });
-  
-  const placePanel = document.getElementById("place-panel");
-  const panelContent = document.getElementById("panel-content");
-  const closePanel = document.getElementById("close-panel");
 
-  closePanel.addEventListener("click", () => {
-    placePanel.classList.remove("open");
-  });
-
+  // Fond de carte nocturne
 
   L.tileLayer(
     `${BASE}/tiles/night/{z}/{z},{y},{x}.webp`,
@@ -160,15 +306,20 @@ async function initializeMap() {
       maxNativeZoom: 5,
       noWrap: true,
       attribution:
-        '<a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> · CC BY 4.0'
+        '<a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'
     }
   ).addTo(map);
 
   map.setView([-512, 512], 0);
 
+  // Groupe des marqueurs
+
   const markerLayer = L.layerGroup().addTo(map);
 
   try {
+
+    // Récupération des données
+
     const [locationsResponse, placesResponse] =
       await Promise.all([
         fetch(`${BASE}/data/locations.json`),
@@ -182,12 +333,21 @@ async function initializeMap() {
     const locations = await locationsResponse.json();
     const namedPlaces = await placesResponse.json();
 
+    if (!Array.isArray(locations) || !Array.isArray(namedPlaces)) {
+      throw new Error("Format des données inattendu.");
+    }
+
+    // Réunion des deux fichiers
+
     const allPlaces = [
       ...locations,
       ...namedPlaces
     ];
 
-    let markerCount = 0;
+    // Éviter les doublons simples
+
+    const uniquePlaces = [];
+    const seenPlaces = new Set();
 
     allPlaces.forEach(place => {
       const x = Number(place.x);
@@ -196,6 +356,39 @@ async function initializeMap() {
       if (!Number.isFinite(x) || !Number.isFinite(y)) {
         return;
       }
+
+      const normalizedName = (place.name || "")
+        .toLowerCase()
+        .trim();
+
+      const category = place.kind || place.type || "";
+
+      const duplicateKey =
+        normalizedName +
+        "|" +
+        Math.round(x * 2) / 2 +
+        "|" +
+        Math.round(y * 2) / 2 +
+        "|" +
+        category;
+
+      if (seenPlaces.has(duplicateKey)) {
+        return;
+      }
+
+      seenPlaces.add(duplicateKey);
+      uniquePlaces.push(place);
+    });
+
+
+    /* 8. CRÉATION DES MARQUEURS DORÉS */
+
+    let markerCount = 0;
+
+    uniquePlaces.forEach(place => {
+
+      const x = Number(place.x);
+      const y = Number(place.y);
 
       const marker = L.circleMarker(
         [-y, x],
@@ -208,91 +401,49 @@ async function initializeMap() {
         }
       );
 
-      const popup = document.createElement("div");
-
-      const title = document.createElement("strong");
-      title.textContent = place.name || "Lieu sans nom";
-
-      const category = document.createElement("p");
-      category.textContent =
-        place.type || place.kind || "Lieu";
-
-      const area = document.createElement("p");
-      area.textContent =
-        place.area || place.district || "";
-
-      popup.append(title, category, area);
-
-      marker.bindPopup(popup);
-      marker.addTo(markerLayer);
-
-      markerCount++;
-    });
+      // Clic sur le marqueur :
+      // ouverture de la fiche à droite
 
       marker.on("click", () => {
-        panelContent.innerHTML = "";
-
-        const title = document.createElement("h2");
-        title.className = "panel-title";
-        title.textContent = place.name || "Lieu sans nom";
-
-        const category = document.createElement("p");
-        category.className = "panel-category";
-        category.textContent =
-          place.type || place.kind || "Catégorie non renseignée";
-
-        const district = document.createElement("p");
-        district.textContent =
-          "Quartier : " +
-          (place.area || place.district || "Non renseigné");
-
-        const description = document.createElement("p");
-        description.className = "panel-description";
-        description.textContent =
-          place.description || "Aucune description disponible pour le moment.";
-
-        const accessibility = document.createElement("p");
-        accessibility.textContent =
-          "Accessibilité : à vérifier";
-
-        panelContent.append(
-          title,
-          category,
-          district,
-          description,
-          accessibility
-        );
-
-        placePanel.classList.add("open");
+        openPlacePanel(place);
       });
 
       marker.addTo(markerLayer);
 
       markerCount++;
-```
+    });
 
-**Important :** ne supprime pas les autres parties de `script.js`. Nous remplaçons uniquement le petit bloc indiqué.
 
-Clique ensuite sur **Commit changes**.
+    // Fin du chargement
 
-Quand c'est fait, réponds-moi **« fiches reliées »**. Nous testerons ensemble l'ouverture et la fermeture du panneau.
     document.querySelector(".map-loading")?.remove();
 
     console.log(
-      "Carte chargée : " + markerCount + " emplacements."
+      "Leonida Spots : " +
+      markerCount +
+      " emplacements chargés."
     );
 
-    setTimeout(() => map.invalidateSize(), 300);
+    // Ajustement de la carte
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 300);
 
   } catch (error) {
-    console.error("Erreur de chargement de la carte :", error);
+
+    console.error(
+      "Erreur de chargement de la carte :",
+      error
+    );
 
     mapElement.innerHTML =
       "<p class='map-loading'>La carte n'a pas pu charger les données. Réessaie plus tard.</p>";
   }
 }
 
-// LANCEMENT
+
+/* 9. LANCEMENT DU SITE */
 
 displayPlaces();
 updateNavigation();
