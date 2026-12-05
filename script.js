@@ -143,6 +143,15 @@ async function initializeMap() {
     maxZoom: 7,
     maxBounds: [[-1024, 0], [0, 1024]]
   });
+  
+  const placePanel = document.getElementById("place-panel");
+  const panelContent = document.getElementById("panel-content");
+  const closePanel = document.getElementById("close-panel");
+
+  closePanel.addEventListener("click", () => {
+    placePanel.classList.remove("open");
+  });
+
 
   L.tileLayer(
     `${BASE}/tiles/night/{z}/{z},{y},{x}.webp`,
@@ -220,6 +229,53 @@ async function initializeMap() {
       markerCount++;
     });
 
+      marker.on("click", () => {
+        panelContent.innerHTML = "";
+
+        const title = document.createElement("h2");
+        title.className = "panel-title";
+        title.textContent = place.name || "Lieu sans nom";
+
+        const category = document.createElement("p");
+        category.className = "panel-category";
+        category.textContent =
+          place.type || place.kind || "Catégorie non renseignée";
+
+        const district = document.createElement("p");
+        district.textContent =
+          "Quartier : " +
+          (place.area || place.district || "Non renseigné");
+
+        const description = document.createElement("p");
+        description.className = "panel-description";
+        description.textContent =
+          place.description || "Aucune description disponible pour le moment.";
+
+        const accessibility = document.createElement("p");
+        accessibility.textContent =
+          "Accessibilité : à vérifier";
+
+        panelContent.append(
+          title,
+          category,
+          district,
+          description,
+          accessibility
+        );
+
+        placePanel.classList.add("open");
+      });
+
+      marker.addTo(markerLayer);
+
+      markerCount++;
+```
+
+**Important :** ne supprime pas les autres parties de `script.js`. Nous remplaçons uniquement le petit bloc indiqué.
+
+Clique ensuite sur **Commit changes**.
+
+Quand c'est fait, réponds-moi **« fiches reliées »**. Nous testerons ensemble l'ouverture et la fermeture du panneau.
     document.querySelector(".map-loading")?.remove();
 
     console.log(
