@@ -1,28 +1,28 @@
 
-const places = [
+const demoPlaces = [
   {
     name: "Dominion Hotel",
     category: "hotel",
     district: "Vice City",
-    description: "Hôtel à référencer pour les scènes RP : rendez-vous, séjours et rencontres."
+    description: "Hôtel de démonstration pour les scènes RP."
   },
   {
     name: "Exemple de restaurant",
     category: "restaurant",
     district: "Leonida",
-    description: "Fiche provisoire pour tester le catalogue."
+    description: "Fiche provisoire."
   },
   {
     name: "Exemple de commerce",
     category: "shop",
     district: "Leonida",
-    description: "Emplacement de démonstration à remplacer par un lieu vérifié."
+    description: "Fiche provisoire."
   },
   {
     name: "Exemple de service",
     category: "service",
     district: "Leonida",
-    description: "Fiche provisoire pour les lieux de services."
+    description: "Fiche provisoire."
   }
 ];
 
@@ -34,10 +34,12 @@ const navLinks = document.querySelectorAll(".nav-link");
 
 let selectedCategory = "all";
 
+// RECHERCHE ET RÉPERTOIRE
+
 function displayPlaces() {
   const search = searchInput.value.toLowerCase().trim();
 
-  const filteredPlaces = places.filter(place => {
+  const filteredPlaces = demoPlaces.filter(place => {
     const matchesCategory =
       selectedCategory === "all" ||
       place.category === selectedCategory;
@@ -57,8 +59,7 @@ function displayPlaces() {
     (filteredPlaces.length > 1 ? " lieux" : " lieu");
 
   if (filteredPlaces.length === 0) {
-    placesContainer.innerHTML =
-      "<p class='notice'>Aucun lieu trouvé. Essaie une autre recherche.</p>";
+    placesContainer.textContent = "Aucun lieu trouvé.";
     return;
   }
 
@@ -83,10 +84,8 @@ function displayPlaces() {
   });
 }
 
-// Recherche
 searchInput.addEventListener("input", displayPlaces);
 
-// Filtres
 filterButtons.forEach(button => {
   button.addEventListener("click", () => {
     selectedCategory = button.dataset.category;
@@ -100,7 +99,8 @@ filterButtons.forEach(button => {
   });
 });
 
-// Navigation active
+// NAVIGATION
+
 const sections = document.querySelectorAll(
   "#accueil, #carte, #lieux, #favoris"
 );
@@ -109,9 +109,7 @@ function updateNavigation() {
   let currentSection = "accueil";
 
   sections.forEach(section => {
-    const position = section.getBoundingClientRect().top;
-
-    if (position <= 150) {
+    if (section.getBoundingClientRect().top <= 150) {
       currentSection = section.id;
     }
   });
@@ -125,8 +123,121 @@ function updateNavigation() {
 }
 
 window.addEventListener("scroll", updateNavigation);
-window.addEventListener("load", updateNavigation);
 
-// Affichage initial
+// VRAIE CARTE GTA VI
+
+async function initializeMap() {
+  const mapElement = document.getElementById("map");
+
+  if (typeof L === "undefined") {
+    mapElement.textContent =
+      "Impossible de charger la bibliothèque cartographique.";
+    return;
+  }
+
+  const BASE = "https://fbritoferreira.github.io/gta6";
+
+  const map = L.map("map", {
+    crs: L.CRS.Simple,
+    minZoom: 0,
+    maxZoom: 7,
+    maxBounds: [[-1024, 0], [0, 1024]]
+  });
+
+  L.tileLayer(
+    `${BASE}/tiles/night/{z}/{z},{y},{x}.webp`,
+    {
+      tileSize: 256,
+      maxNativeZoom: 5,
+      noWrap: true,
+      attribution:
+        '<a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> · CC BY 4.0'
+    }
+  ).addTo(map);
+
+  map.setView([-512, 512], 0);
+
+  const markerLayer = L.layerGroup().addTo(map);
+
+  try {
+    const [locationsResponse, placesResponse] =
+      await Promise.all([
+        fetch(`${BASE}/data/locations.json`),
+        fetch(`${BASE}/data/places.json`)
+      ]);
+
+    if (!locationsResponse.ok || !placesResponse.ok) {
+      throw new Error("Impossible de récupérer les données.");
+    }
+
+    const locations = await locationsResponse.json();
+    const namedPlaces = await placesResponse.json();
+
+    const allPlaces = [
+      ...locations,
+      ...namedPlaces
+    ];
+
+    let markerCount = 0;
+
+    allPlaces.forEach(place => {
+      const x = Number(place.x);
+      const y = Number(place.y);
+
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        return;
+      }
+
+      const marker = L.circleMarker(
+        [-y, x],
+        {
+          radius: 5,
+          color: "#e5bd7c",
+          fillColor: "#c9a46a",
+          fillOpacity: 0.9,
+          weight: 1
+        }
+      );
+
+      const popup = document.createElement("div");
+
+      const title = document.createElement("strong");
+      title.textContent = place.name || "Lieu sans nom";
+
+      const category = document.createElement("p");
+      category.textContent =
+        place.type || place.kind || "Lieu";
+
+      const area = document.createElement("p");
+      area.textContent =
+        place.area || place.district || "";
+
+      popup.append(title, category, area);
+
+      marker.bindPopup(popup);
+      marker.addTo(markerLayer);
+
+      markerCount++;
+    });
+
+    document.querySelector(".map-loading")?.remove();
+
+    console.log(
+      "Carte chargée : " + markerCount + " emplacements."
+    );
+
+    setTimeout(() => map.invalidateSize(), 300);
+
+  } catch (error) {
+    console.error("Erreur de chargement de la carte :", error);
+
+    mapElement.innerHTML =
+      "<p class='map-loading'>La carte n'a pas pu charger les données. Réessaie plus tard.</p>";
+  }
+}
+
+// LANCEMENT
+
 displayPlaces();
 updateNavigation();
+initializeMap();
