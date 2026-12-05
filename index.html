@@ -5,10 +5,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101114">
+
   <title>Leonida Spots — GTA VI RP</title>
   <meta name="description" content="Explore les lieux de Leonida et trouve tes prochains spots GTA VI RP.">
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
   <header class="topbar">
@@ -29,7 +35,9 @@
 
     <section class="hero" id="accueil">
       <p class="eyebrow">EXPLORE · DISCOVER · ROLEPLAY</p>
+
       <h1>Bienvenue à <span>Leonida.</span></h1>
+
       <p class="intro">
         Découvre les lieux de GTA VI et trouve le décor idéal
         pour tes prochaines scènes RP.
@@ -43,6 +51,7 @@
     </section>
 
     <section class="quick-access">
+
       <a href="#carte" class="access-card">
         <span class="access-icon">⌖</span>
         <h2>Explorer la carte</h2>
@@ -56,14 +65,17 @@
         <p>Parcours les établissements et bâtiments.</p>
         <span class="access-link">VOIR LES LIEUX →</span>
       </a>
+
     </section>
 
     <section class="catalog" id="lieux">
+
       <div class="section-heading">
         <div>
           <p class="eyebrow">LE RÉPERTOIRE</p>
           <h2>Explorer les lieux</h2>
         </div>
+
         <span id="count">0 lieu</span>
       </div>
 
@@ -76,42 +88,64 @@
       </div>
 
       <div class="places" id="places"></div>
+
       <p class="notice">
         Répertoire en construction — les lieux seront progressivement vérifiés.
       </p>
+
     </section>
 
     <section class="special-section" id="carte">
+
       <p class="eyebrow">EXPLORATION</p>
       <h2>La carte de <span>Leonida</span></h2>
+
       <p>
-        La carte interactive et ses emplacements seront bientôt disponibles.
+        Explore la carte et découvre les emplacements connus de GTA VI.
       </p>
-      <div class="map-placeholder">
-        <span>⌖</span>
-        <p>CARTE INTERACTIVE EN PRÉPARATION</p>
+
+      <div id="map" class="map-container">
+        <p class="map-loading">Chargement de la carte...</p>
       </div>
+
+      <p class="map-credit">
+        Données cartographiques :
+        <a href="https://github.com/fbritoferreira/gta6"
+           target="_blank" rel="noopener">
+          Open GTA 6 Map
+        </a>
+        — CC BY 4.0.
+      </p>
+
     </section>
 
     <section class="special-section" id="favoris">
+
       <p class="eyebrow">TES SÉLECTIONS</p>
       <h2>Mes favoris</h2>
+
       <p>
         Tu retrouveras ici les lieux que tu souhaites garder de côté.
       </p>
+
       <div class="map-placeholder">
         <span>♡</span>
         <p>TES LIEUX FAVORIS APPARAÎTRONT ICI</p>
       </div>
+
     </section>
 
   </main>
 
   <footer>
     LEONIDA SPOTS
-    <span>Projet communautaire indépendant · Non affilié à Rockstar Games</span>
+    <span>
+      Projet communautaire indépendant · Non affilié à Rockstar Games
+    </span>
   </footer>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="script.js"></script>
+
 </body>
 </html>
