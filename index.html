@@ -104,20 +104,27 @@
         Explore la carte et découvre les emplacements connus de GTA VI.
       </p>
 
-      <div id="map" class="map-container">
-        <p class="map-loading">Chargement de la carte...</p>
-      </div>
+      
+<div class="map-layout">
 
-      <p class="map-credit">
-        Données cartographiques :
-        <a href="https://github.com/fbritoferreira/gta6"
-           target="_blank" rel="noopener">
-          Open GTA 6 Map
-        </a>
-        — CC BY 4.0.
+  <div id="map" class="map-container">
+    <p class="map-loading">Chargement de la carte...</p>
+  </div>
+
+  <aside id="place-panel" class="place-panel">
+    <button id="close-panel" class="close-panel" type="button">
+      Fermer ×
+    </button>
+
+    <div id="panel-content">
+      <p class="panel-empty">
+        Sélectionne un marqueur sur la carte pour découvrir ce lieu.
       </p>
+    </div>
+  </aside>
 
-    </section>
+</div>
+
 
     <section class="special-section" id="favoris">
 
