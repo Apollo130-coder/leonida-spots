@@ -6,30 +6,59 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101114">
   <title>Leonida Spots — GTA VI RP</title>
-  <meta name="description" content="Le répertoire des lieux de Leonida pour les joueurs GTA VI RP.">
+  <meta name="description" content="Explore les lieux de Leonida et trouve tes prochains spots GTA VI RP.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
   <header class="topbar">
-    <a class="brand" href="#">
+    <a class="brand" href="#accueil">
       <span class="brand-mark">LS</span>
       <span>LEONIDA <strong>SPOTS</strong></span>
     </a>
-    <span class="edition">GTA VI ROLEPLAY DIRECTORY</span>
+
+    <nav class="navigation">
+      <a class="nav-link active" href="#accueil">Accueil</a>
+      <a class="nav-link" href="#carte">Carte</a>
+      <a class="nav-link" href="#lieux">Lieux</a>
+      <a class="nav-link" href="#favoris">Favoris</a>
+    </nav>
   </header>
 
   <main>
-    <section class="hero">
+
+    <section class="hero" id="accueil">
       <p class="eyebrow">EXPLORE · DISCOVER · ROLEPLAY</p>
-      <h1>Tous les lieux de <span>Leonida.</span></h1>
-      <p class="intro">Le répertoire des endroits à découvrir pour préparer tes scènes RP.</p>
+      <h1>Bienvenue à <span>Leonida.</span></h1>
+      <p class="intro">
+        Découvre les lieux de GTA VI et trouve le décor idéal
+        pour tes prochaines scènes RP.
+      </p>
+
       <div class="search-wrap">
         <span>⌕</span>
-        <input id="search" type="search" placeholder="Rechercher un lieu, un quartier...">
+        <input id="search" type="search"
+          placeholder="Rechercher un lieu, un quartier...">
       </div>
     </section>
 
-    <section class="catalog">
+    <section class="quick-access">
+      <a href="#carte" class="access-card">
+        <span class="access-icon">⌖</span>
+        <h2>Explorer la carte</h2>
+        <p>Découvre les emplacements de Leonida.</p>
+        <span class="access-link">OUVRIR LA CARTE →</span>
+      </a>
+
+      <a href="#lieux" class="access-card">
+        <span class="access-icon">▤</span>
+        <h2>Répertoire des lieux</h2>
+        <p>Parcours les établissements et bâtiments.</p>
+        <span class="access-link">VOIR LES LIEUX →</span>
+      </a>
+    </section>
+
+    <section class="catalog" id="lieux">
       <div class="section-heading">
         <div>
           <p class="eyebrow">LE RÉPERTOIRE</p>
@@ -47,11 +76,42 @@
       </div>
 
       <div class="places" id="places"></div>
-      <p class="notice">Prototype en construction — les lieux affichés seront ajoutés après vérification des données GTA VI.</p>
+      <p class="notice">
+        Répertoire en construction — les lieux seront progressivement vérifiés.
+      </p>
     </section>
+
+    <section class="special-section" id="carte">
+      <p class="eyebrow">EXPLORATION</p>
+      <h2>La carte de <span>Leonida</span></h2>
+      <p>
+        La carte interactive et ses emplacements seront bientôt disponibles.
+      </p>
+      <div class="map-placeholder">
+        <span>⌖</span>
+        <p>CARTE INTERACTIVE EN PRÉPARATION</p>
+      </div>
+    </section>
+
+    <section class="special-section" id="favoris">
+      <p class="eyebrow">TES SÉLECTIONS</p>
+      <h2>Mes favoris</h2>
+      <p>
+        Tu retrouveras ici les lieux que tu souhaites garder de côté.
+      </p>
+      <div class="map-placeholder">
+        <span>♡</span>
+        <p>TES LIEUX FAVORIS APPARAÎTRONT ICI</p>
+      </div>
+    </section>
+
   </main>
 
-  <footer>LEONIDA SPOTS <span>Projet communautaire indépendant · Non affilié à Rockstar Games</span></footer>
+  <footer>
+    LEONIDA SPOTS
+    <span>Projet communautaire indépendant · Non affilié à Rockstar Games</span>
+  </footer>
+
   <script src="script.js"></script>
 </body>
 </html>
