@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>Leonida Spots — GTA VI RP</title>
+  <meta name="description" content="Le répertoire des lieux de Leonida pour les joueurs GTA VI RP.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark">LS</span>
+      <span>LEONIDA <strong>SPOTS</strong></span>
+    </a>
+    <span class="edition">GTA VI ROLEPLAY DIRECTORY</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">EXPLORE · DISCOVER · ROLEPLAY</p>
+      <h1>Tous les lieux de <span>Leonida.</span></h1>
+      <p class="intro">Le répertoire des endroits à découvrir pour préparer tes scènes RP.</p>
+      <div class="search-wrap">
+        <span>⌕</span>
+        <input id="search" type="search" placeholder="Rechercher un lieu, un quartier...">
+      </div>
+    </section>
+
+    <section class="catalog">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LE RÉPERTOIRE</p>
+          <h2>Explorer les lieux</h2>
+        </div>
+        <span id="count">0 lieu</span>
+      </div>
+
+      <div class="filters" id="filters">
+        <button class="filter active" data-category="all">Tous</button>
+        <button class="filter" data-category="hotel">Hôtels</button>
+        <button class="filter" data-category="restaurant">Restaurants</button>
+        <button class="filter" data-category="shop">Commerces</button>
+        <button class="filter" data-category="service">Services</button>
+      </div>
+
+      <div class="places" id="places"></div>
+      <p class="notice">Prototype en construction — les lieux affichés seront ajoutés après vérification des données GTA VI.</p>
+    </section>
+  </main>
+
+  <footer>LEONIDA SPOTS <span>Projet communautaire indépendant · Non affilié à Rockstar Games</span></footer>
+  <script src="script.js"></script>
+</body>
+</html>
