@@ -33,6 +33,8 @@
 
   <main>
 
+    <!-- ACCUEIL -->
+
     <section class="hero" id="accueil">
       <p class="eyebrow">EXPLORE · DISCOVER · ROLEPLAY</p>
 
@@ -49,6 +51,8 @@
           placeholder="Rechercher un lieu, un quartier...">
       </div>
     </section>
+
+    <!-- ACCÈS RAPIDE -->
 
     <section class="quick-access">
 
@@ -67,6 +71,8 @@
       </a>
 
     </section>
+
+    <!-- RÉPERTOIRE -->
 
     <section class="catalog" id="lieux">
 
@@ -95,6 +101,8 @@
 
     </section>
 
+    <!-- CARTE -->
+
     <section class="special-section" id="carte">
 
       <p class="eyebrow">EXPLORATION</p>
@@ -104,27 +112,33 @@
         Explore la carte et découvre les emplacements connus de GTA VI.
       </p>
 
-      
-<div class="map-layout">
+      <div class="map-layout">
 
-  <div id="map" class="map-container">
-    <p class="map-loading">Chargement de la carte...</p>
-  </div>
+        <div id="map" class="map-container">
+          <p class="map-loading">Chargement de la carte...</p>
+        </div>
 
-  <aside id="place-panel" class="place-panel">
-    <button id="close-panel" class="close-panel" type="button">
-      Fermer ×
-    </button>
+        <!-- PANNEAU LATÉRAL -->
 
-    <div id="panel-content">
-      <p class="panel-empty">
-        Sélectionne un marqueur sur la carte pour découvrir ce lieu.
-      </p>
-    </div>
-  </aside>
+        <aside id="place-panel" class="place-panel">
 
-</div>
+          <button id="close-panel" class="close-panel" type="button">
+            Fermer ×
+          </button>
 
+          <div id="panel-content">
+            <p class="panel-empty">
+              Sélectionne un marqueur sur la carte pour découvrir ce lieu.
+            </p>
+          </div>
+
+        </aside>
+
+      </div>
+
+    </section>
+
+    <!-- FAVORIS -->
 
     <section class="special-section" id="favoris">
 
@@ -144,12 +158,16 @@
 
   </main>
 
+  <!-- PIED DE PAGE -->
+
   <footer>
     LEONIDA SPOTS
     <span>
       Projet communautaire indépendant · Non affilié à Rockstar Games
     </span>
   </footer>
+
+  <!-- SCRIPTS -->
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="script.js"></script>
