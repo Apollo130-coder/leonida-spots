@@ -1,0 +1,63 @@
+
+[
+  {
+    "id": "hotel-demo",
+    "nom": "Hôtel Ocean View",
+    "type": "hotel",
+    "ville": "Vice City",
+    "coords": [480, 480],
+    "description": "Hôtel fictif de démonstration. Idéal pour tester les fiches de lieux RP.",
+    "gang_id": "",
+    "image": "",
+    "credit": "",
+    "tags": ["Hôtel", "Démo", "Hébergement"]
+  },
+  {
+    "id": "garage-demo",
+    "nom": "Garage Sunset Motors",
+    "type": "garage",
+    "ville": "Vice City",
+    "coords": [520, 450],
+    "description": "Garage fictif pour les activités mécaniques et les scènes RP.",
+    "gang_id": "",
+    "image": "",
+    "credit": "",
+    "tags": ["Garage", "Mécanique", "Démo"]
+  },
+  {
+    "id": "maison-demo",
+    "nom": "Villa des Keys",
+    "type": "maison",
+    "ville": "Leonida Keys",
+    "coords": [580, 420],
+    "description": "Propriété fictive à personnaliser pour ton serveur RP.",
+    "gang_id": "",
+    "image": "",
+    "credit": "",
+    "tags": ["Maison", "Résidence", "Démo"]
+  },
+  {
+    "id": "entrepot-demo",
+    "nom": "Entrepôt industriel",
+    "type": "entrepot",
+    "ville": "Port Gellhorn",
+    "coords": [420, 540],
+    "description": "Entrepôt fictif pour les activités professionnelles ou illégales en RP.",
+    "gang_id": "",
+    "image": "",
+    "credit": "",
+    "tags": ["Entrepôt", "Industrie", "Démo"]
+  },
+  {
+    "id": "repere-demo",
+    "nom": "Point de rencontre",
+    "type": "repere_gang",
+    "ville": "Vice City",
+    "coords": [550, 550],
+    "description": "Repère fictif associé au gang de démonstration.",
+    "gang_id": "gang-demo",
+    "image": "",
+    "credit": "",
+    "tags": ["Gang", "Repère", "Démo"]
+  }
+]
