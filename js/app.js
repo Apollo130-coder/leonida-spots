@@ -1,911 +1,474 @@
 
-/* =========================================================
-   CARTE RP — APPLICATION PRINCIPALE
-   Carte, lieux, filtres, recherche, territoires et favoris
-   ========================================================= */
+(() => {
+  "use strict";
 
-const CONFIG = {
-  mapDataUrl: "https://fbritoferreira.github.io/gta6",
-  tilesUrl: "https://fbritoferreira.github.io/gta6/tiles/night/{z}/{z},{y},{x}.webp",
-  defaultCenter: [-512, 512],
-  defaultZoom: 0,
-  maxZoom: 7
-};
+  const TILE_URL = "https://fbritoferreira.github.io/gta6/tiles/night/{z}/{z},{y},{x}.webp";
 
-const DEMO_LOCATIONS = [
-  {
-    id: "demo-hotel",
-    nom: "Hôtel de démonstration",
-    type: "hotel",
-    ville: "Vice City",
-    coords: [480, 480],
-    description: "Lieu fictif de démonstration pour les scènes RP.",
-    gang_id: "",
-    image: "",
-    credit: "",
-    tags: ["Démo", "Hôtel"]
-  },
-  {
-    id: "demo-garage",
-    nom: "Garage de démonstration",
-    type: "garage",
-    ville: "Vice City",
-    coords: [520, 450],
-    description: "Garage fictif à personnaliser.",
-    gang_id: "",
-    image: "",
-    credit: "",
-    tags: ["Démo", "Garage"]
-  },
-  {
-    id: "demo-maison",
-    nom: "Maison de démonstration",
-    type: "maison",
-    ville: "Leonida Keys",
-    coords: [580, 420],
-    description: "Maison fictive à remplacer par tes propres données.",
-    gang_id: "",
-    image: "",
-    credit: "",
-    tags: ["Démo", "Maison"]
-  },
-  {
-    id: "demo-entrepot",
-    nom: "Entrepôt de démonstration",
-    type: "entrepot",
-    ville: "Port Gellhorn",
-    coords: [420, 540],
-    description: "Entrepôt fictif pour les activités RP.",
-    gang_id: "",
-    image: "",
-    credit: "",
-    tags: ["Démo", "Entrepôt"]
-  },
-  {
-    id: "demo-repere",
-    nom: "Repère de démonstration",
-    type: "repere_gang",
-    ville: "Vice City",
-    coords: [550, 550],
-    description: "Repère fictif. Aucun territoire réel n'est représenté.",
-    gang_id: "demo-gang",
-    image: "",
-    credit: "",
-    tags: ["Démo", "Gang"]
-  }
-];
-
-const DEMO_GANGS = [
-  {
-    id: "demo-gang",
-    nom: "Gang de démonstration",
-    type: "gang",
-    couleur: "#f052b5",
-    description: "Groupe fictif à personnaliser."
-  },
-  {
-    id: "demo-mc",
-    nom: "MC de démonstration",
-    type: "mc",
-    couleur: "#45d9e8",
-    description: "Club fictif à personnaliser."
-  },
-  {
-    id: "demo-gang-2",
-    nom: "Second gang de démonstration",
-    type: "gang",
-    couleur: "#ff9854",
-    description: "Groupe fictif à personnaliser."
-  }
-];
-
-const DEMO_TERRITORIES = [
-  {
-    id: "demo-territory-1",
-    gang_id: "demo-gang",
-    nom: "Territoire démo 1",
-    polygone: [[450, 450], [490, 450], [490, 490], [450, 490]]
-  },
-  {
-    id: "demo-territory-2",
-    gang_id: "demo-mc",
-    nom: "Territoire démo 2",
-    polygone: [[540, 390], [590, 390], [590, 430], [540, 430]]
-  },
-  {
-    id: "demo-territory-3",
-    gang_id: "demo-gang-2",
-    nom: "Territoire démo 3",
-    polygone: [[390, 520], [430, 520], [430, 560], [390, 560]]
-  }
-];
-
-const TYPE_LABELS = {
-  hotel: "Hôtel",
-  batiment: "Bâtiment",
-  garage: "Garage",
-  maison: "Maison",
-  entrepot: "Entrepôt",
-  repere_gang: "Repère de gang",
-  repere_mc: "Repère de MC"
-};
-
-const TYPE_COLORS = {
-  hotel: "#ffd166",
-  batiment: "#8b5cf6",
-  garage: "#45d9e8",
-  maison: "#63dfa8",
-  entrepot: "#ff9854",
-  repere_gang: "#f052b5",
-  repere_mc: "#45d9e8"
-};
-
-let locations = [];
-let gangs = [];
-let territories = [];
-let cities = [];
-
-let map = null;
-let markerLayer = null;
-let territoryLayer = null;
-
-let visibleMarkers = true;
-let visibleTerritories = true;
-
-let selectedTypes = new Set(
-  Object.keys(TYPE_LABELS)
-);
-
-let selectedLocation = null;
-
-const FAVORITES_KEY = "carte-rp-favorites";
-
-/* =========================================================
-   OUTILS
-   ========================================================= */
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-function getFavoriteIds() {
-  try {
-    return JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveFavoriteIds(ids) {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
-}
-
-function isFavorite(id) {
-  return getFavoriteIds().includes(id);
-}
-
-function toggleFavorite(id) {
-  const favorites = getFavoriteIds();
-  const updated = favorites.includes(id)
-    ? favorites.filter(item => item !== id)
-    : [...favorites, id];
-
-  saveFavoriteIds(updated);
-  renderFavorites();
-
-  if (selectedLocation && selectedLocation.id === id) {
-    openLocationPanel(selectedLocation);
-  }
-}
-
-function getGang(gangId) {
-  return gangs.find(gang => gang.id === gangId);
-}
-
-function getTypeLabel(type) {
-  return TYPE_LABELS[type] || "Autre lieu";
-}
-
-function normalizeLocation(place) {
-  return {
-    id: place.id || "lieu-" + Math.random().toString(36).slice(2, 10),
-    nom: place.nom || place.name || "Lieu sans nom",
-    type: place.type || place.kind || place.category || "batiment",
-    ville: place.ville || place.city || place.district || place.area || "",
-    coords: Array.isArray(place.coords)
-      ? place.coords
-      : [Number(place.x) || 0, Number(place.y) || 0],
-    description: place.description || "",
-    gang_id: place.gang_id || "",
-    image: place.image || "",
-    credit: place.credit || "",
-    tags: Array.isArray(place.tags) ? place.tags : [],
-    source: place.source || ""
+  const COLORS = {
+    hotel: "#f052b5",
+    batiment: "#45d9e8",
+    garage: "#ff9854",
+    maison: "#a68aff",
+    entrepot: "#f4d35e",
+    repere_gang: "#f052b5",
+    repere_mc: "#45d9e8"
   };
-}
 
-/* =========================================================
-   CHARGEMENT DES DONNÉES JSON
-   ========================================================= */
+  const ICONS = {
+    hotel: "🏨",
+    batiment: "🏢",
+    garage: "🔧",
+    maison: "🏠",
+    entrepot: "📦",
+    repere_gang: "📍",
+    repere_mc: "📍"
+  };
 
-async function loadDataFile(path, fallback) {
-  try {
-    const response = await fetch(path, { cache: "no-cache" });
-
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
+  const DEMO_LOCATIONS = [
+    {
+      id: "demo-hotel",
+      nom: "Hôtel de démonstration",
+      type: "hotel",
+      ville: "Vice City",
+      description: "Lieu fictif à personnaliser.",
+      coordinates: [470, 470],
+      tags: ["hôtel", "hébergement"]
+    },
+    {
+      id: "demo-building",
+      nom: "Bâtiment de démonstration",
+      type: "batiment",
+      ville: "Vice City",
+      description: "Bâtiment fictif à personnaliser.",
+      coordinates: [500, 480],
+      tags: ["bâtiment"]
+    },
+    {
+      id: "demo-garage",
+      nom: "Garage de démonstration",
+      type: "garage",
+      ville: "Port Gellhorn",
+      description: "Garage fictif à personnaliser.",
+      coordinates: [530, 450],
+      tags: ["garage", "mécanique"]
+    },
+    {
+      id: "demo-house",
+      nom: "Maison de démonstration",
+      type: "maison",
+      ville: "Leonida Keys",
+      description: "Maison fictive à personnaliser.",
+      coordinates: [440, 510],
+      tags: ["maison"]
+    },
+    {
+      id: "demo-warehouse",
+      nom: "Entrepôt de démonstration",
+      type: "entrepot",
+      ville: "Grassrivers",
+      description: "Entrepôt fictif à personnaliser.",
+      coordinates: [550, 520],
+      tags: ["entrepôt"]
     }
+  ];
 
-    const data = await response.json();
+  let locations = [];
+  let cities = [];
+  let map = null;
+  let markerLayer = null;
+  let markers = [];
+  let activeFilters = new Set(["hotel", "batiment", "garage", "maison", "entrepot"]);
+  let activeCity = "";
+  let searchTerm = "";
+  let favorites = new Set(
+    JSON.parse(localStorage.getItem("rp-favorites") || "[]")
+  );
 
-    if (!Array.isArray(data)) {
-      throw new Error("Le fichier ne contient pas une liste JSON.");
+  function getCoordinates(place) {
+    const coords = place.coordinates || place.coords || place.coordonnees;
+    if (Array.isArray(coords) && coords.length >= 2) {
+      return [Number(coords[0]), Number(coords[1])];
     }
-
-    return data;
-  } catch (error) {
-    console.warn("Chargement impossible pour " + path, error);
-    return fallback;
-  }
-}
-
-async function loadAllData() {
-  const [loadedLocations, loadedGangs, loadedTerritories, loadedCities] =
-    await Promise.all([
-      loadDataFile("data/locations.json", DEMO_LOCATIONS),
-      loadDataFile("data/gangs.json", DEMO_GANGS),
-      loadDataFile("data/territories.json", DEMO_TERRITORIES),
-      loadDataFile("data/cities.json", [])
-    ]);
-
-  locations = loadedLocations.map(normalizeLocation);
-  gangs = loadedGangs;
-  territories = loadedTerritories;
-  cities = loadedCities;
-
-  updateStatistics();
-  populateFilters();
-  renderLocations();
-  renderGangList();
-  renderFavorites();
-
-  if (map) {
-    renderMapLayers();
-  }
-}
-
-/* =========================================================
-   STATISTIQUES
-   ========================================================= */
-
-function updateStatistics() {
-  const locationStat = document.getElementById("stat-locations");
-  const territoryStat = document.getElementById("stat-territories");
-  const gangStat = document.getElementById("stat-gangs");
-
-  if (locationStat) locationStat.textContent = locations.length;
-  if (territoryStat) territoryStat.textContent = territories.length;
-  if (gangStat) gangStat.textContent = gangs.length;
-}
-
-/* =========================================================
-   FILTRES
-   ========================================================= */
-
-function populateFilters() {
-  const cityFilter = document.getElementById("city-filter");
-  const gangFilter = document.getElementById("gang-filter");
-
-  if (cityFilter) {
-    const current = cityFilter.value;
-    const cityNames = [
-      ...new Set([
-        ...cities.map(city => typeof city === "string" ? city : city.nom || city.name),
-        ...locations.map(place => place.ville)
-      ].filter(Boolean))
-    ];
-
-    cityFilter.innerHTML =
-      '<option value="">Toutes les villes</option>' +
-      cityNames.map(city =>
-        `<option value="${escapeHTML(city)}">${escapeHTML(city)}</option>`
-      ).join("");
-
-    cityFilter.value = current;
-  }
-
-  if (gangFilter) {
-    const current = gangFilter.value;
-
-    gangFilter.innerHTML =
-      '<option value="">Tous les groupes</option>' +
-      gangs.map(gang =>
-        `<option value="${escapeHTML(gang.id)}">${escapeHTML(gang.nom)}</option>`
-      ).join("");
-
-    gangFilter.value = current;
-  }
-}
-
-function getFilteredLocations() {
-  const search = (
-    document.getElementById("search")?.value || ""
-  ).trim().toLowerCase();
-
-  const city = document.getElementById("city-filter")?.value || "";
-  const gang = document.getElementById("gang-filter")?.value || "";
-
-  return locations.filter(place => {
-    const text = [
-      place.nom,
-      place.type,
-      place.ville,
-      place.description,
-      place.gang_id,
-      ...(place.tags || [])
-    ].join(" ").toLowerCase();
-
-    return (
-      selectedTypes.has(place.type) &&
-      (!city || place.ville === city) &&
-      (!gang || place.gang_id === gang) &&
-      text.includes(search)
-    );
-  });
-}
-
-function setupFilters() {
-  document.querySelectorAll(".type-filter").forEach(input => {
-    input.addEventListener("change", () => {
-      if (input.checked) {
-        selectedTypes.add(input.value);
-      } else {
-        selectedTypes.delete(input.value);
-      }
-
-      refreshDisplay();
-    });
-  });
-
-  ["search", "city-filter", "gang-filter"].forEach(id => {
-    document.getElementById(id)?.addEventListener(
-      id === "search" ? "input" : "change",
-      refreshDisplay
-    );
-  });
-
-  document.getElementById("reset-filters")?.addEventListener("click", () => {
-    selectedTypes = new Set(Object.keys(TYPE_LABELS));
-
-    document.querySelectorAll(".type-filter").forEach(input => {
-      input.checked = true;
-    });
-
-    const search = document.getElementById("search");
-    const city = document.getElementById("city-filter");
-    const gang = document.getElementById("gang-filter");
-
-    if (search) search.value = "";
-    if (city) city.value = "";
-    if (gang) gang.value = "";
-
-    refreshDisplay();
-  });
-
-  document.getElementById("toggle-markers")?.addEventListener("change", event => {
-    visibleMarkers = event.target.checked;
-    if (markerLayer) {
-      visibleMarkers ? map.addLayer(markerLayer) : map.removeLayer(markerLayer);
+    if (Number.isFinite(Number(place.x)) && Number.isFinite(Number(place.y))) {
+      return [Number(place.x), Number(place.y)];
     }
-  });
-
-  document.getElementById("toggle-territories")?.addEventListener("change", event => {
-    visibleTerritories = event.target.checked;
-    if (territoryLayer) {
-      visibleTerritories
-        ? map.addLayer(territoryLayer)
-        : map.removeLayer(territoryLayer);
-    }
-  });
-}
-
-function refreshDisplay() {
-  renderLocations();
-  renderMapMarkers();
-}
-
-/* =========================================================
-   AFFICHAGE DES LIEUX
-   ========================================================= */
-
-function renderLocations() {
-  const container = document.getElementById("places");
-  const count = document.getElementById("count");
-
-  if (!container) return;
-
-  const filtered = getFilteredLocations();
-
-  if (count) {
-    count.textContent = filtered.length + (filtered.length > 1 ? " lieux" : " lieu");
+    return null;
   }
 
-  if (filtered.length === 0) {
-    container.innerHTML = '<p class="empty-state">Aucun lieu ne correspond à ta recherche.</p>';
-    return;
+  function getType(place) {
+    const type = String(place.type || "batiment").toLowerCase();
+    const aliases = {
+      building: "batiment",
+      hotel: "hotel",
+      garage: "garage",
+      house: "maison",
+      warehouse: "entrepot",
+      maison: "maison",
+      bâtiment: "batiment",
+      "bâtiment": "batiment",
+      entrepôt: "entrepot"
+    };
+    return aliases[type] || type;
   }
 
-  container.innerHTML = filtered.map(place => {
-    const gang = getGang(place.gang_id);
-    const favorite = isFavorite(place.id);
+  function getName(place) {
+    return place.nom || place.name || "Lieu sans nom";
+  }
 
-    return `
-      <article class="place-card">
-        ${
-          place.image
-            ? `<img src="${escapeHTML(place.image)}" alt="${escapeHTML(place.nom)}" loading="lazy">`
-            : `<div class="place-card-content"><span class="tag">📍 ${escapeHTML(getTypeLabel(place.type))}</span></div>`
-        }
-        <div class="place-card-content">
-          <h3>${escapeHTML(place.nom)}</h3>
-          <p>${escapeHTML(place.ville || "Ville non renseignée")}</p>
-          <p>${escapeHTML(place.description || "Aucune description.")}</p>
-          ${gang ? `<p>Groupe : ${escapeHTML(gang.nom)}</p>` : ""}
-          <div class="tags">
-            ${(place.tags || []).map(tag => `<span>${escapeHTML(tag)}</span>`).join("")}
-          </div>
-          <div class="editor-actions">
-            <button class="secondary" data-open-place="${escapeHTML(place.id)}">Voir sur la carte</button>
-            <button class="secondary" data-favorite="${escapeHTML(place.id)}">${favorite ? "★ Favori" : "☆ Favori"}</button>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
+  function getCity(place) {
+    return place.ville || place.city || place.quartier || "";
+  }
 
-  container.querySelectorAll("[data-open-place]").forEach(button => {
-    button.addEventListener("click", () => {
-      focusLocation(button.dataset.openPlace);
-    });
-  });
+  function normalizePlace(place) {
+    return {
+      ...place,
+      id: String(place.id || `lieu-${Math.random().toString(36).slice(2)}`),
+      nom: getName(place),
+      type: getType(place),
+      ville: getCity(place),
+      description: place.description || "",
+      coordinates: getCoordinates(place)
+    };
+  }
 
-  container.querySelectorAll("[data-favorite]").forEach(button => {
-    button.addEventListener("click", () => {
-      toggleFavorite(button.dataset.favorite);
-    });
-  });
-}
-
-/* =========================================================
-   FICHE LATÉRALE
-   ========================================================= */
-
-function openLocationPanel(place) {
-  const panel = document.getElementById("place-panel");
-  const content = document.getElementById("panel-content");
-
-  if (!panel || !content) return;
-
-  selectedLocation = place;
-
-  const gang = getGang(place.gang_id);
-  const favorite = isFavorite(place.id);
-
-  content.innerHTML = `
-    <h2>${escapeHTML(place.nom)}</h2>
-    <p class="tag">${escapeHTML(getTypeLabel(place.type))}</p>
-    ${place.image ? `<img src="${escapeHTML(place.image)}" alt="${escapeHTML(place.nom)}">` : ""}
-    <p><strong>Ville / quartier :</strong> ${escapeHTML(place.ville || "Non renseigné")}</p>
-    <p><strong>Description :</strong> ${escapeHTML(place.description || "Aucune description.")}</p>
-    ${gang ? `<p><strong>Groupe :</strong> ${escapeHTML(gang.nom)}</p>` : ""}
-    ${place.credit ? `<p><strong>Crédit photo :</strong> ${escapeHTML(place.credit)}</p>` : ""}
-    <div class="tags">${(place.tags || []).map(tag => `<span>${escapeHTML(tag)}</span>`).join("")}</div>
-    <button class="secondary" id="panel-favorite">${favorite ? "★ Retirer des favoris" : "☆ Ajouter aux favoris"}</button>
-    <button class="secondary" id="share-place">Copier le lien du lieu</button>
-  `;
-
-  panel.classList.add("open");
-
-  document.getElementById("panel-favorite")?.addEventListener("click", () => {
-    toggleFavorite(place.id);
-  });
-
-  document.getElementById("share-place")?.addEventListener("click", async () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("place", place.id);
-
+  async function loadJson(path, fallback) {
     try {
-      await navigator.clipboard.writeText(url.toString());
-      alert("Lien du lieu copié !");
-    } catch {
-      prompt("Copie ce lien :", url.toString());
+      const response = await fetch(path);
+      if (!response.ok) throw new Error("Fichier indisponible");
+      const data = await response.json();
+      return Array.isArray(data) ? data : fallback;
+    } catch (error) {
+      console.warn("Chargement impossible :", path, error);
+      return fallback;
     }
-  });
-}
-
-function setupPanel() {
-  document.getElementById("close-panel")?.addEventListener("click", () => {
-    document.getElementById("place-panel")?.classList.remove("open");
-  });
-}
-
-/* =========================================================
-   CARTE LEAFLET
-   ========================================================= */
-
-function initializeMap() {
-  const mapElement = document.getElementById("map");
-  if (!mapElement || typeof L === "undefined") return;
-
-  map = L.map("map", {
-    crs: L.CRS.Simple,
-    minZoom: 0,
-    maxZoom: CONFIG.maxZoom,
-    maxBounds: [
-      [-1024, 0],
-      [0, 1024]
-    ],
-    maxBoundsViscosity: 0.8
-  });
-
-  map.setView(CONFIG.defaultCenter, CONFIG.defaultZoom);
-
-  L.tileLayer(CONFIG.tilesUrl, {
-    tileSize: 256,
-    minZoom: 0,
-    maxNativeZoom: 5,
-    maxZoom: CONFIG.maxZoom,
-    noWrap: true,
-    attribution:
-      '<a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'
-  }).addTo(map);
-
-  markerLayer = L.layerGroup().addTo(map);
-  territoryLayer = L.layerGroup().addTo(map);
-
-  map.whenReady(() => {
-    renderMapLayers();
-    setTimeout(() => map.invalidateSize(), 200);
-  });
-
-  window.addEventListener("resize", () => {
-    map.invalidateSize();
-  });
-}
-
-function renderMapLayers() {
-  renderMapMarkers();
-  renderTerritories();
-}
-
-function renderMapMarkers() {
-  if (!map || !markerLayer) return;
-
-  markerLayer.clearLayers();
-
-  if (!visibleMarkers) return;
-
-  getFilteredLocations().forEach(place => {
-    const [x, y] = place.coords.map(Number);
-
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-
-    const color = TYPE_COLORS[place.type] || "#8b5cf6";
-
-    const marker = L.circleMarker([-y, x], {
-      radius: 7,
-      color: color,
-      fillColor: color,
-      fillOpacity: 0.95,
-      weight: 2
-    });
-
-    marker.bindTooltip(escapeHTML(place.nom));
-    marker.on("click", () => openLocationPanel(place));
-    marker.addTo(markerLayer);
-  });
-}
-
-function renderTerritories() {
-  if (!map || !territoryLayer) return;
-
-  territoryLayer.clearLayers();
-
-  if (!visibleTerritories) return;
-
-  territories.forEach(territory => {
-    const gang = getGang(territory.gang_id);
-    if (!gang || !Array.isArray(territory.polygone)) return;
-
-    const points = territory.polygone.map(point => [-Number(point[1]), Number(point[0])]);
-
-    const polygon = L.polygon(points, {
-      color: gang.couleur || "#8b5cf6",
-      fillColor: gang.couleur || "#8b5cf6",
-      fillOpacity: 0.2,
-      weight: 3
-    });
-
-    polygon.bindTooltip(
-      escapeHTML(territory.nom || gang.nom),
-      { permanent: false }
-    );
-
-    polygon.on("mouseover", () => {
-      polygon.setStyle({ fillOpacity: 0.38, weight: 5 });
-    });
-
-    polygon.on("mouseout", () => {
-      polygon.setStyle({ fillOpacity: 0.2, weight: 3 });
-    });
-
-    polygon.on("click", () => {
-      const gangPlaces = locations.filter(place => place.gang_id === gang.id);
-
-      const content = document.getElementById("panel-content");
-      const panel = document.getElementById("place-panel");
-
-      if (!content || !panel) return;
-
-      selectedLocation = null;
-
-      content.innerHTML = `
-        <h2>${escapeHTML(gang.nom)}</h2>
-        <p class="tag">${gang.type === "mc" ? "Motorcycle Club" : "Gang"}</p>
-        <p>${escapeHTML(gang.description || "")}</p>
-        <h3>Lieux associés (${gangPlaces.length})</h3>
-        ${gangPlaces.map(place =>
-          `<p><button class="secondary" data-territory-place="${escapeHTML(place.id)}">${escapeHTML(place.nom)}</button></p>`
-        ).join("") || "<p>Aucun lieu associé.</p>"}
-      `;
-
-      panel.classList.add("open");
-
-      content.querySelectorAll("[data-territory-place]").forEach(button => {
-        button.addEventListener("click", () => {
-          focusLocation(button.dataset.territoryPlace);
-        });
-      });
-    });
-
-    polygon.addTo(territoryLayer);
-  });
-}
-
-function focusLocation(id) {
-  const place = locations.find(item => item.id === id);
-  if (!place || !map) return;
-
-  const [x, y] = place.coords.map(Number);
-
-  map.setView([-y, x], Math.max(map.getZoom(), 3), {
-    animate: true
-  });
-
-  openLocationPanel(place);
-}
-
-/* =========================================================
-   LISTE DES GANGS / MC
-   ========================================================= */
-
-function renderGangList() {
-  const container = document.getElementById("gang-list");
-  if (!container) return;
-
-  container.innerHTML = gangs.map(gang => {
-    const count = locations.filter(place => place.gang_id === gang.id).length;
-
-    return `
-      <article class="gang-card">
-        <h3><span class="gang-color" style="background:${escapeHTML(gang.couleur || "#8b5cf6")}"></span>${escapeHTML(gang.nom)}</h3>
-        <p>${gang.type === "mc" ? "Motorcycle Club" : "Gang"}</p>
-        <p>${escapeHTML(gang.description || "")}</p>
-        <p>${count} lieu(x) associé(s)</p>
-      </article>
-    `;
-  }).join("");
-
-  const legend = document.getElementById("legend-items");
-
-  if (legend) {
-    legend.innerHTML = gangs.map(gang => `
-      <span>
-        <span class="gang-color" style="background:${escapeHTML(gang.couleur || "#8b5cf6")}"></span>
-        ${escapeHTML(gang.nom)}
-      </span>
-    `).join("");
-  }
-}
-
-/* =========================================================
-   FAVORIS
-   ========================================================= */
-
-function renderFavorites() {
-  const container = document.getElementById("favorites-list");
-  if (!container) return;
-
-  const favorites = getFavoriteIds()
-    .map(id => locations.find(place => place.id === id))
-    .filter(Boolean);
-
-  if (favorites.length === 0) {
-    container.innerHTML = '<p class="empty-state">Tu n’as pas encore de favoris.</p>';
-    return;
   }
 
-  container.innerHTML = favorites.map(place => `
-    <article class="favorite-card">
-      <h3>${escapeHTML(place.nom)}</h3>
-      <p>${escapeHTML(place.ville)}</p>
-      <button class="secondary" data-favorite-open="${escapeHTML(place.id)}">Voir le lieu</button>
-      <button class="secondary" data-favorite-remove="${escapeHTML(place.id)}">Retirer</button>
-    </article>
-  `).join("");
-
-  container.querySelectorAll("[data-favorite-open]").forEach(button => {
-    button.addEventListener("click", () => focusLocation(button.dataset.favoriteOpen));
-  });
-
-  container.querySelectorAll("[data-favorite-remove]").forEach(button => {
-    button.addEventListener("click", () => toggleFavorite(button.dataset.favoriteRemove));
-  });
-}
-
-/* =========================================================
-   RECHERCHE RAPIDE
-   ========================================================= */
-
-function setupSearchResults() {
-  const input = document.getElementById("search");
-  const results = document.getElementById("search-results");
-
-  if (!input || !results) return;
-
-  input.addEventListener("input", () => {
-    const query = input.value.trim().toLowerCase();
-
-    if (!query) {
-      results.innerHTML = "";
+  function initializeMap() {
+    const element = document.getElementById("map");
+    if (!element || !window.L) {
+      console.error("La carte ou Leaflet est introuvable.");
       return;
     }
 
-    const matches = locations.filter(place =>
-      [place.nom, place.ville, place.description, place.type]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
-    ).slice(0, 8);
-
-    results.innerHTML = matches.map(place => `
-      <button type="button" data-search-place="${escapeHTML(place.id)}">
-        ${escapeHTML(place.nom)} — ${escapeHTML(place.ville)}
-      </button>
-    `).join("");
-
-    results.querySelectorAll("[data-search-place]").forEach(button => {
-      button.addEventListener("click", () => {
-        focusLocation(button.dataset.searchPlace);
-        results.innerHTML = "";
-      });
+    map = L.map(element, {
+      crs: L.CRS.Simple,
+      minZoom: -2,
+      maxZoom: 3,
+      zoomControl: true,
+      attributionControl: false
     });
-  });
-}
 
-/* =========================================================
-   NAVIGATION ET LIENS
-   ========================================================= */
+    L.tileLayer(TILE_URL, {
+      minZoom: -2,
+      maxZoom: 3,
+      noWrap: true
+    }).addTo(map);
 
-function setupNavigation() {
-  const links = document.querySelectorAll(".nav-link");
+    map.setView([-470, 470], -1);
 
-  function updateNavigation() {
-    let current = "";
+    markerLayer = L.layerGroup().addTo(map);
 
-    document.querySelectorAll("main section[id]").forEach(section => {
-      if (section.getBoundingClientRect().top <= 160) {
-        current = section.id;
+    setTimeout(() => map.invalidateSize(), 300);
+    window.addEventListener("resize", () => map.invalidateSize());
+  }
+
+  function makeMarker(place) {
+    const coords = place.coordinates;
+    if (!coords) return null;
+
+    const type = place.type;
+    const color = COLORS[type] || COLORS.batiment;
+    const emoji = ICONS[type] || "📍";
+
+    const icon = L.divIcon({
+      className: "rp-marker-wrapper",
+      html: `<div style="
+        width:34px;height:34px;border-radius:50%;
+        display:grid;place-items:center;
+        background:#151526;border:2px solid ${color};
+        box-shadow:0 0 15px ${color}99;
+        font-size:17px;
+      ">${emoji}</div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    const marker = L.marker([-coords[1], coords[0]], { icon });
+    marker.bindTooltip(place.nom, {
+      direction: "top",
+      offset: [0, -16]
+    });
+    marker.on("click", () => openLocationPanel(place));
+
+    return marker;
+  }
+
+  function matchesFilters(place) {
+    if (!activeFilters.has(place.type)) return false;
+    if (activeCity && place.ville !== activeCity) return false;
+
+    if (searchTerm) {
+      const text = [
+        place.nom,
+        place.ville,
+        place.description,
+        ...(Array.isArray(place.tags) ? place.tags : [])
+      ].join(" ").toLowerCase();
+
+      if (!text.includes(searchTerm)) return false;
+    }
+
+    return true;
+  }
+
+  function renderMarkers() {
+    if (!markerLayer) return;
+
+    markerLayer.clearLayers();
+    markers = [];
+
+    const visible = locations.filter(matchesFilters);
+
+    visible.forEach(place => {
+      const marker = makeMarker(place);
+      if (marker) {
+        marker.addTo(markerLayer);
+        markers.push({ place, marker });
       }
     });
 
-    links.forEach(link => {
-      link.classList.toggle(
-        "active",
-        link.getAttribute("href") === "#" + current
-      );
+    const count = document.getElementById("count");
+    if (count) count.textContent = `${visible.length} lieu(x)`;
+
+    const stat = document.getElementById("stat-locations");
+    if (stat) stat.textContent = locations.length;
+  }
+
+  function openLocationPanel(place) {
+    const panel = document.getElementById("place-panel");
+    const content = document.getElementById("panel-content");
+    if (!panel || !content) return;
+
+    const color = COLORS[place.type] || COLORS.batiment;
+    const emoji = ICONS[place.type] || "📍";
+    const favorite = favorites.has(place.id);
+
+    content.innerHTML = `
+      <div class="place-details">
+        <div style="font-size:35px;margin-bottom:12px">${emoji}</div>
+        <p style="color:${color};font-size:11px;text-transform:uppercase;letter-spacing:1px">
+          ${escapeHtml(place.type)}
+        </p>
+        <h2>${escapeHtml(place.nom)}</h2>
+        <p style="color:#aaa8c2">${escapeHtml(place.ville || "Ville non renseignée")}</p>
+        <p>${escapeHtml(place.description || "Aucune description disponible.")}</p>
+        ${place.photo ? `<img src="${escapeHtml(place.photo)}" alt="${escapeHtml(place.nom)}" style="width:100%;border-radius:9px;margin-top:12px">` : ""}
+        <button id="favorite-place" class="primary-button" type="button">
+          ${favorite ? "★ Retirer des favoris" : "☆ Ajouter aux favoris"}
+        </button>
+      </div>
+    `;
+
+    panel.classList.add("open");
+
+    const button = document.getElementById("favorite-place");
+    if (button) {
+      button.addEventListener("click", () => {
+        if (favorites.has(place.id)) favorites.delete(place.id);
+        else favorites.add(place.id);
+
+        localStorage.setItem("rp-favorites", JSON.stringify([...favorites]));
+        openLocationPanel(place);
+      });
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[character]);
+  }
+
+  function populateCities() {
+    const select = document.getElementById("city-filter");
+    if (!select) return;
+
+    const names = new Set([
+      ...cities.map(city => city.nom || city.name).filter(Boolean),
+      ...locations.map(place => place.ville).filter(Boolean)
+    ]);
+
+    select.innerHTML = '<option value="">Toutes les villes</option>';
+
+    [...names].sort().forEach(name => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
     });
   }
 
-  window.addEventListener("scroll", updateNavigation);
-  updateNavigation();
-}
+  function setupFilters() {
+    document.querySelectorAll(".type-filter").forEach(input => {
+      input.addEventListener("change", () => {
+        if (input.checked) activeFilters.add(input.value);
+        else activeFilters.delete(input.value);
+        renderMarkers();
+      });
+    });
 
-/* =========================================================
-   OUVERTURE D'UN LIEU PARTAGÉ PAR URL
-   ========================================================= */
+    const citySelect = document.getElementById("city-filter");
+    if (citySelect) {
+      citySelect.addEventListener("change", () => {
+        activeCity = citySelect.value;
+        renderMarkers();
+      });
+    }
 
-function openSharedLocation() {
-  const id = new URLSearchParams(window.location.search).get("place");
-  if (!id) return;
+    const reset = document.getElementById("reset-filters");
+    if (reset) {
+      reset.addEventListener("click", () => {
+        activeFilters = new Set(["hotel", "batiment", "garage", "maison", "entrepot"]);
+        activeCity = "";
+        searchTerm = "";
 
-  const place = locations.find(item => item.id === id);
-  if (place) {
-    setTimeout(() => focusLocation(id), 400);
+        document.querySelectorAll(".type-filter").forEach(input => {
+          input.checked = true;
+        });
+
+        if (citySelect) citySelect.value = "";
+
+        const search = document.getElementById("search");
+        if (search) search.value = "";
+
+        renderMarkers();
+        renderSearchResults([]);
+      });
+    }
+
+    const close = document.getElementById("close-panel");
+    if (close) {
+      close.addEventListener("click", () => {
+        document.getElementById("place-panel")?.classList.remove("open");
+      });
+    }
   }
-}
 
-/* =========================================================
-   INTERFACE PUBLIQUE POUR L'ÉDITEUR
-   ========================================================= */
+  function renderSearchResults(results) {
+    const container = document.getElementById("search-results");
+    if (!container) return;
 
-window.RPApp = {
-  get locations() {
-    return locations;
-  },
-  set locations(value) {
-    locations = value.map(normalizeLocation);
-    refreshAfterEdit();
-  },
-  get gangs() {
-    return gangs;
-  },
-  set gangs(value) {
-    gangs = value;
-    refreshAfterEdit();
-  },
-  get territories() {
-    return territories;
-  },
-  set territories(value) {
-    territories = value;
-    refreshAfterEdit();
-  },
-  get cities() {
-    return cities;
-  },
-  set cities(value) {
-    cities = value;
-    refreshAfterEdit();
-  },
-  refresh: refreshAfterEdit,
-  focusLocation,
-  openLocationPanel,
-  map: () => map
-};
+    container.innerHTML = "";
 
-function refreshAfterEdit() {
-  updateStatistics();
-  populateFilters();
-  renderLocations();
-  renderGangList();
-  renderFavorites();
-  renderMapLayers();
-}
+    results.slice(0, 8).forEach(place => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `${place.nom} — ${place.ville || "Ville inconnue"}`;
+      button.style.cssText = "display:block;width:100%;padding:12px;text-align:left;background:transparent;color:white;border:0;border-bottom:1px solid #333;cursor:pointer";
+      button.addEventListener("click", () => {
+        focusLocation(place);
+        container.innerHTML = "";
+        const search = document.getElementById("search");
+        if (search) search.value = place.nom;
+      });
+      container.appendChild(button);
+    });
+  }
 
-/* =========================================================
-   DÉMARRAGE
-   ========================================================= */
+  function setupSearch() {
+    const search = document.getElementById("search");
+    if (!search) return;
 
-async function startApp() {
-  setupFilters();
-  setupPanel();
-  setupSearchResults();
-  setupNavigation();
+    search.addEventListener("input", () => {
+      searchTerm = search.value.trim().toLowerCase();
 
-  initializeMap();
+      const results = locations.filter(place => {
+        const text = `${place.nom} ${place.ville} ${place.description}`.toLowerCase();
+        return text.includes(searchTerm);
+      });
 
-  await loadAllData();
+      renderSearchResults(searchTerm ? results : []);
+      renderMarkers();
+    });
 
-  openSharedLocation();
+    search.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        search.value = "";
+        searchTerm = "";
+        renderSearchResults([]);
+        renderMarkers();
+      }
+    });
+  }
 
-  console.log("Carte RP : application initialisée.");
-}
+  function focusLocation(place) {
+    if (!map || !place.coordinates) return;
 
-document.addEventListener("DOMContentLoaded", startApp);
+    activeFilters.add(place.type);
+    const filter = document.querySelector(`.type-filter[value="${place.type}"]`);
+    if (filter) filter.checked = true;
+
+    if (place.ville) {
+      activeCity = "";
+      const citySelect = document.getElementById("city-filter");
+      if (citySelect) citySelect.value = "";
+    }
+
+    renderMarkers();
+    map.setView([-place.coordinates[1], place.coordinates[0]], 0);
+
+    openLocationPanel(place);
+  }
+
+  async function refresh() {
+    const stored = localStorage.getItem("rp-locations");
+    const raw = stored ? JSON.parse(stored) : await loadJson("data/locations.json", DEMO_LOCATIONS);
+
+    locations = raw.map(normalizePlace);
+    cities = await loadJson("data/cities.json", []);
+
+    populateCities();
+    renderMarkers();
+  }
+
+  function setupEditorButton() {
+    const button = document.getElementById("admin-toggle");
+    const section = document.getElementById("editor-section");
+
+    if (!button || !section) return;
+
+    button.addEventListener("click", () => {
+      section.classList.toggle("hidden");
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  async function start() {
+    initializeMap();
+    setupFilters();
+    setupSearch();
+    setupEditorButton();
+
+    await refresh();
+
+    window.RPApp = {
+      get locations() { return locations; },
+      set locations(value) {
+        locations = value.map(normalizePlace);
+        renderMarkers();
+        populateCities();
+      },
+      get map() { return map; },
+      refresh,
+      focusLocation,
+      openLocationPanel,
+      renderMarkers
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", start);
+})();
