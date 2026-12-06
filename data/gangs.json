@@ -1,0 +1,24 @@
+
+[
+  {
+    "id": "demo-gang",
+    "nom": "Gang de démonstration",
+    "type": "gang",
+    "couleur": "#f052b5",
+    "description": "Groupe fictif à personnaliser."
+  },
+  {
+    "id": "demo-mc",
+    "nom": "MC de démonstration",
+    "type": "mc",
+    "couleur": "#45d9e8",
+    "description": "Club fictif à personnaliser."
+  },
+  {
+    "id": "demo-gang-2",
+    "nom": "Second gang de démonstration",
+    "type": "gang",
+    "couleur": "#ff9854",
+    "description": "Groupe fictif à personnaliser."
+  }
+]
