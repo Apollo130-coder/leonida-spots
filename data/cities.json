@@ -1,0 +1,33 @@
+
+[
+  {
+    "id": "vice-city",
+    "nom": "Vice City",
+    "description": "Zone de démonstration à compléter."
+  },
+  {
+    "id": "leonida-keys",
+    "nom": "Leonida Keys",
+    "description": "Zone de démonstration à compléter."
+  },
+  {
+    "id": "port-gellhorn",
+    "nom": "Port Gellhorn",
+    "description": "Zone de démonstration à compléter."
+  },
+  {
+    "id": "grassrivers",
+    "nom": "Grassrivers",
+    "description": "Zone de démonstration à compléter."
+  },
+  {
+    "id": "ambrosia",
+    "nom": "Ambrosia",
+    "description": "Zone de démonstration à compléter."
+  },
+  {
+    "id": "kalaga-national-park",
+    "nom": "Kalaga National Park",
+    "description": "Zone de démonstration à compléter."
+  }
+]
