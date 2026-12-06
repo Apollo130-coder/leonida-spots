@@ -1,0 +1,36 @@
+
+[
+  {
+    "id": "demo-territory-1",
+    "gang_id": "demo-gang",
+    "nom": "Territoire démo 1",
+    "polygone": [
+      [450, 450],
+      [490, 450],
+      [490, 490],
+      [450, 490]
+    ]
+  },
+  {
+    "id": "demo-territory-2",
+    "gang_id": "demo-mc",
+    "nom": "Territoire démo 2",
+    "polygone": [
+      [540, 390],
+      [590, 390],
+      [590, 430],
+      [540, 430]
+    ]
+  },
+  {
+    "id": "demo-territory-3",
+    "gang_id": "demo-gang-2",
+    "nom": "Territoire démo 3",
+    "polygone": [
+      [390, 520],
+      [430, 520],
+      [430, 560],
+      [390, 560]
+    ]
+  }
+]
