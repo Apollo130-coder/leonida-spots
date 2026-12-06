@@ -4,404 +4,174 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111226">
-
+  <meta name="theme-color" content="#10101f">
   <title>Carte RP — Leonida</title>
-  <meta name="description" content="Répertoire communautaire des lieux et territoires GTA VI RP.">
+  <meta name="description" content="Carte interactive des lieux GTA RP de Leonida.">
 
-  <!-- Leaflet : moteur de la carte -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  >
-
-  <!-- Outils de dessin des territoires -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
-  >
-
-  <!-- Notre design -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
-
-  <!-- BARRE DE NAVIGATION -->
   <header class="topbar">
-    <a class="brand" href="#accueil">
+    <a class="brand" href="#carte">
       <span class="brand-symbol">RP</span>
-      <span class="brand-name">CARTE <strong>RP</strong></span>
+      <span class="brand-name">LEONIDA <strong>SPOTS</strong></span>
     </a>
 
-    <nav class="navigation">
-      <a href="#accueil" class="nav-link active">Accueil</a>
-      <a href="#carte" class="nav-link">Carte</a>
-      <a href="#lieux" class="nav-link">Répertoire</a>
-      <a href="#territoires" class="nav-link">Territoires</a>
-    </nav>
+    <div class="topbar-search">
+      <span>⌕</span>
+      <input id="search" type="search" placeholder="Rechercher un lieu, un bâtiment, une ville..." autocomplete="off">
+      <div id="search-results" class="search-results"></div>
+    </div>
 
     <button id="admin-toggle" class="admin-button" type="button">
       Mode éditeur
     </button>
   </header>
 
-  <main>
-
-    <!-- ACCUEIL -->
-    <section class="hero" id="accueil">
-      <div class="hero-content">
-        <p class="eyebrow">LEONIDA · GTA VI ROLEPLAY</p>
-
-        <h1>Explore ton<br><span>territoire.</span></h1>
-
-        <p class="hero-description">
-          Retrouve les lieux importants, découvre les quartiers
-          et prépare tes prochaines scènes RP.
-        </p>
-
-        <div class="hero-actions">
-          <a class="primary-button" href="#carte">
-            Explorer la carte
-          </a>
-          <a class="secondary-button" href="#lieux">
-            Voir les lieux
-          </a>
-        </div>
-
-        <div class="hero-search">
-          <span class="search-icon">⌕</span>
-          <input
-            id="search"
-            type="search"
-            placeholder="Rechercher un lieu, une ville, un gang..."
-            autocomplete="off"
-          >
-          <div id="search-results" class="search-results"></div>
-        </div>
+  <main class="map-page" id="carte">
+    <aside class="map-sidebar">
+      <div class="sidebar-heading">
+        <p class="eyebrow">EXPLORATION</p>
+        <h2>Les lieux</h2>
+        <p>Retrouve les endroits importants de Leonida.</p>
       </div>
 
-      <div class="hero-decoration" aria-hidden="true"></div>
-    </section>
+      <div class="filter-group">
+        <h3>Catégories</h3>
 
-    <!-- ACCÈS RAPIDES -->
-    <section class="quick-stats">
-      <article class="stat-card">
-        <span class="stat-icon">⌖</span>
-        <div>
-          <strong id="stat-locations">0</strong>
-          <span>Lieux référencés</span>
-        </div>
-      </article>
+        <label class="filter-option">
+          <input type="checkbox" class="type-filter" value="hotel" checked>
+          <span class="filter-dot hotel-dot"></span> Hôtels
+        </label>
 
-      <article class="stat-card">
-        <span class="stat-icon">◈</span>
-        <div>
-          <strong id="stat-territories">0</strong>
-          <span>Territoires RP</span>
-        </div>
-      </article>
+        <label class="filter-option">
+          <input type="checkbox" class="type-filter" value="batiment" checked>
+          <span class="filter-dot building-dot"></span> Bâtiments
+        </label>
 
-      <article class="stat-card">
-        <span class="stat-icon">♙</span>
-        <div>
-          <strong id="stat-gangs">0</strong>
-          <span>Groupes référencés</span>
-        </div>
-      </article>
-    </section>
+        <label class="filter-option">
+          <input type="checkbox" class="type-filter" value="garage" checked>
+          <span class="filter-dot garage-dot"></span> Garages
+        </label>
 
-    <!-- CARTE -->
-    <section class="content-section map-section" id="carte">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">EXPLORATION INTERACTIVE</p>
-          <h2>La carte de <span>Leonida</span></h2>
-          <p class="section-description">
-            Déplace-toi sur la carte, zoome et sélectionne les marqueurs.
-          </p>
-        </div>
-      </div>
+        <label class="filter-option">
+          <input type="checkbox" class="type-filter" value="maison" checked>
+          <span class="filter-dot house-dot"></span> Maisons
+        </label>
 
-      <div class="map-toolbar">
-        <div class="map-toolbar-left">
-          <span class="live-indicator"></span>
-          <span>Carte interactive</span>
-        </div>
-
-        <div class="map-toolbar-right">
-          <label class="toggle-control">
-            <input id="toggle-markers" type="checkbox" checked>
-            <span>Marqueurs</span>
-          </label>
-
-          <label class="toggle-control">
-            <input id="toggle-territories" type="checkbox" checked>
-            <span>Territoires</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="map-layout">
-
-        <!-- FILTRES DE CARTE -->
-        <aside class="map-sidebar">
-          <div class="sidebar-heading">
-            <h3>Filtres</h3>
-            <button id="reset-filters" type="button" class="text-button">
-              Réinitialiser
-            </button>
-          </div>
-
-          <div class="filter-group">
-            <h4>Types de lieux</h4>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="hotel" checked>
-              <span class="filter-dot hotel-dot"></span>
-              Hôtels
-            </label>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="batiment" checked>
-              <span class="filter-dot building-dot"></span>
-              Bâtiments
-            </label>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="garage" checked>
-              <span class="filter-dot garage-dot"></span>
-              Garages
-            </label>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="maison" checked>
-              <span class="filter-dot house-dot"></span>
-              Maisons
-            </label>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="entrepot" checked>
-              <span class="filter-dot warehouse-dot"></span>
-              Entrepôts
-            </label>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="repere_gang" checked>
-              <span class="filter-dot gang-dot"></span>
-              Repères gangs
-            </label>
-
-            <label class="filter-option">
-              <input type="checkbox" class="type-filter" value="repere_mc" checked>
-              <span class="filter-dot mc-dot"></span>
-              Repères MC
-            </label>
-          </div>
-
-          <div class="filter-group">
-            <h4>Ville / secteur</h4>
-            <select id="city-filter" class="filter-select">
-              <option value="all">Toutes les zones</option>
-            </select>
-          </div>
-
-          <div class="filter-group">
-            <h4>Gang / Motorcycle Club</h4>
-            <select id="gang-filter" class="filter-select">
-              <option value="all">Tous les groupes</option>
-            </select>
-          </div>
-
-          <div class="map-legend">
-            <h4>Légende</h4>
-            <div id="legend-items"></div>
-          </div>
-        </aside>
-
-        <!-- CARTE LEAFLET -->
-        <div class="map-main">
-          <div id="map" class="map-container">
-            <div class="map-loading">
-              <span class="loading-spinner"></span>
-              <p>Chargement de Leonida...</p>
-            </div>
-          </div>
-
-          <p class="map-credit">
-            Carte communautaire · Données et images soumises à leurs licences respectives.
-          </p>
-        </div>
-
-        <!-- FICHE LATÉRALE -->
-        <aside id="place-panel" class="place-panel">
-          <button id="close-panel" class="close-panel" type="button">
-            ×
-          </button>
-
-          <div id="panel-content">
-            <div class="panel-empty">
-              <span>⌖</span>
-              <h3>Aucun lieu sélectionné</h3>
-              <p>
-                Clique sur un marqueur ou un territoire
-                pour afficher ses informations.
-              </p>
-            </div>
-          </div>
-        </aside>
-
-      </div>
-    </section>
-
-    <!-- RÉPERTOIRE -->
-    <section class="content-section catalog-section" id="lieux">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">BASE DE DONNÉES</p>
-          <h2>Répertoire des <span>lieux</span></h2>
-          <p class="section-description">
-            Tous les emplacements enregistrés dans le répertoire.
-          </p>
-        </div>
-
-        <span id="count" class="result-count">0 lieu</span>
-      </div>
-
-      <div class="catalog-filters">
-        <button class="filter active" data-category="all" type="button">
-          Tous
-        </button>
-        <button class="filter" data-category="hotel" type="button">
-          Hôtels
-        </button>
-        <button class="filter" data-category="batiment" type="button">
-          Bâtiments
-        </button>
-        <button class="filter" data-category="garage" type="button">
-          Garages
-        </button>
-        <button class="filter" data-category="maison" type="button">
-          Maisons
-        </button>
-        <button class="filter" data-category="entrepot" type="button">
-          Entrepôts
-        </button>
-        <button class="filter" data-category="repere_gang" type="button">
-          Gangs
-        </button>
-        <button class="filter" data-category="repere_mc" type="button">
-          MC
-        </button>
-      </div>
-
-      <div id="places" class="places-grid">
-        <p class="empty-message">Chargement des lieux...</p>
-      </div>
-    </section>
-
-    <!-- TERRITOIRES -->
-    <section class="content-section territory-section" id="territoires">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">ORGANISATIONS RP</p>
-          <h2>Groupes et <span>territoires</span></h2>
-          <p class="section-description">
-            Consulte les organisations et les zones définies
-            pour les activités RP.
-          </p>
-        </div>
-      </div>
-
-      <div id="gang-list" class="gang-grid">
-        <p class="empty-message">Chargement des groupes...</p>
-      </div>
-    </section>
-
-    <!-- FAVORIS -->
-    <section class="content-section favorites-section" id="favoris">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">TES SÉLECTIONS</p>
-          <h2>Mes <span>favoris</span></h2>
-          <p class="section-description">
-            Les lieux que tu souhaites retrouver rapidement.
-          </p>
-        </div>
-      </div>
-
-      <div id="favorites-list" class="places-grid">
-        <p class="empty-message">
-          Tu n'as pas encore ajouté de lieu en favori.
-        </p>
-      </div>
-    </section>
-
-    <!-- ZONE ÉDITEUR -->
-    <section id="editor-section" class="editor-section hidden">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">OUTILS LOCAUX</p>
-          <h2>Mode <span>éditeur</span></h2>
-          <p class="section-description">
-            Les changements sont enregistrés dans le navigateur.
-          </p>
-        </div>
-      </div>
-
-      <div class="editor-warning">
-        Attention : ce mode n'est pas protégé par un système
-        de connexion. Les modifications restent sur cet appareil
-        jusqu'à leur exportation et leur publication sur GitHub.
-      </div>
-
-      <div class="editor-toolbar">
-        <button id="add-location" class="primary-button" type="button">
-          + Ajouter un lieu
-        </button>
-
-        <button id="draw-territory" class="secondary-button" type="button">
-          Dessiner un territoire
-        </button>
-
-        <button id="export-data" class="secondary-button" type="button">
-          Exporter les données
-        </button>
-
-        <label class="secondary-button import-button">
-          Importer des données
-          <input id="import-data" type="file" accept=".json,application/json" hidden>
+        <label class="filter-option">
+          <input type="checkbox" class="type-filter" value="entrepot" checked>
+          <span class="filter-dot warehouse-dot"></span> Entrepôts
         </label>
       </div>
 
-      <div id="editor-form-container" class="editor-form-container"></div>
-
-      <div class="editor-data-status">
-        <span id="save-status">Aucune modification en attente.</span>
+      <div class="filter-group">
+        <h3>Ville / secteur</h3>
+        <select id="city-filter" class="filter-select">
+          <option value="">Toutes les villes</option>
+        </select>
       </div>
+
+      <button id="reset-filters" class="reset-button" type="button">
+        Réinitialiser les filtres
+      </button>
+
+      <div class="sidebar-bottom">
+        <span class="live-indicator"></span>
+        <span>Carte interactive</span>
+        <span id="count">0 lieu</span>
+      </div>
+    </aside>
+
+    <section class="map-area">
+      <div class="map-heading">
+        <div>
+          <p class="eyebrow">GTA ROLEPLAY · LEONIDA</p>
+          <h1>Carte <span>interactive</span></h1>
+        </div>
+        <span class="map-status">● EN LIGNE</span>
+      </div>
+
+      <div id="map" class="map-container">
+        <div class="map-loading">
+          <span class="loading-spinner"></span>
+          <p>Chargement de la carte...</p>
+        </div>
+      </div>
+
+      <p class="map-credit">
+        Carte communautaire indépendante · Non affiliée à Rockstar Games.
+      </p>
     </section>
 
+    <aside id="place-panel" class="place-panel">
+      <button id="close-panel" class="close-panel" type="button" aria-label="Fermer">×</button>
+      <div id="panel-content">
+        <div class="panel-empty">
+          <span>⌖</span>
+          <h3>Choisis un lieu</h3>
+          <p>Clique sur un point de la carte pour découvrir ses informations.</p>
+        </div>
+      </div>
+    </aside>
   </main>
 
-  <!-- PIED DE PAGE -->
-  <footer class="footer">
-    <div>
-      <strong>CARTE RP</strong>
-      <p>Répertoire communautaire indépendant pour GTA VI RP.</p>
+  <!-- Éléments conservés pour le fonctionnement des scripts -->
+  <div class="legacy-data" aria-hidden="true">
+    <input id="toggle-markers" type="checkbox" checked>
+    <input id="toggle-territories" type="checkbox">
+    <select id="gang-filter"><option value="">Tous</option></select>
+    <div id="legend-items"></div>
+    <div id="places"></div>
+    <div id="favorites-list"></div>
+    <div id="gang-list"></div>
+    <span id="stat-locations"></span>
+    <span id="stat-territories"></span>
+    <span id="stat-gangs"></span>
+    <button class="filter" data-category="all"></button>
+    <button class="filter" data-category="hotel"></button>
+    <button class="filter" data-category="batiment"></button>
+    <button class="filter" data-category="garage"></button>
+    <button class="filter" data-category="maison"></button>
+    <button class="filter" data-category="entrepot"></button>
+    <button class="filter" data-category="repere_gang"></button>
+    <button class="filter" data-category="repere_mc"></button>
+  </div>
+
+  <section id="editor-section" class="editor-section hidden">
+    <div class="section-heading">
+      <h2>Mode éditeur</h2>
+      <p>Les modifications sont enregistrées dans ce navigateur.</p>
     </div>
 
-    <p class="footer-disclaimer">
-      Projet non officiel et non affilié à Rockstar Games.
+    <p class="editor-warning">
+      Les changements restent sur cet appareil jusqu'à leur exportation
+      et leur publication sur GitHub.
     </p>
+
+    <div class="editor-toolbar">
+      <button id="add-location" class="primary-button" type="button">+ Ajouter un lieu</button>
+      <button id="draw-territory" class="secondary-button" type="button">Dessiner un territoire</button>
+      <button id="export-data" class="secondary-button" type="button">Exporter les données</button>
+      <label class="secondary-button import-button">
+        Importer des données
+        <input id="import-data" type="file" accept=".json,application/json" hidden>
+      </label>
+    </div>
+
+    <div id="editor-form-container"></div>
+    <p id="save-status">Aucune modification en attente.</p>
+  </section>
+
+  <footer class="footer">
+    <strong>LEONIDA SPOTS</strong>
+    <span>Projet communautaire indépendant pour GTA RP.</span>
   </footer>
 
-  <!-- BIBLIOTHÈQUES -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
-
-  <!-- APPLICATION -->
   <script src="js/app.js"></script>
   <script src="js/editor.js"></script>
-
 </body>
 </html>
